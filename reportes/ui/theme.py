@@ -38,6 +38,9 @@ def apply_theme():
                     background=BG, foreground=MUTED)
     style.configure("Info.TLabel", font=("Helvetica", 9),
                     background=BG, foreground=MUTED)
+    # Etiqueta con el Excel en uso (resaltada en el encabezado)
+    style.configure("ExcelInfo.TLabel", font=("Helvetica", 9, "bold"),
+                    background=PRIMARY_SOFT, foreground=PRIMARY, padding=(8, 3))
 
     # Sobre tarjeta blanca
     style.configure("Section.TLabel", font=("Helvetica", 12, "bold"),
@@ -83,6 +86,24 @@ def apply_theme():
     style.map("Secondary.TButton",
               background=[("active", PRIMARY_SOFT)],
               bordercolor=[("active", PRIMARY)])
+
+    # Menú desplegable del encabezado ("Opciones ▾")
+    style.configure("Menu.TMenubutton",
+                    background=CARD, foreground=PRIMARY,
+                    font=("Helvetica", 10, "bold"),
+                    padding=(14, 8), borderwidth=1, relief="flat",
+                    bordercolor=BORDER, focuscolor=CARD, arrowsize=14)
+    style.map("Menu.TMenubutton",
+              background=[("active", PRIMARY_SOFT)],
+              bordercolor=[("active", PRIMARY)])
+    # Quita la flecha nativa del Menubutton (usamos el "▾" del texto).
+    style.layout("Menu.TMenubutton", [
+        ("Menubutton.border", {"sticky": "nswe", "children": [
+            ("Menubutton.padding", {"sticky": "nswe", "children": [
+                ("Menubutton.label", {"sticky": ""}),
+            ]}),
+        ]}),
+    ])
 
     # Treeview
     style.configure("Treeview", background=CARD, fieldbackground=CARD,

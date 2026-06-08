@@ -1,0 +1,36 @@
+name: Compilar y publicar ejecutable de Windows
+
+# Se dispara al subir una etiqueta de versión, p. ej.:  git tag v1.1.1 && git push --tags
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # necesario para crear la release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependencias
+        run: pip install pyinstaller python-docx openpyxl
+
+      - name: Compilar el ejecutable
+        run: pyinstaller --noconfirm --onefile --windowed --name GeneradorReportes main.py
+
+      - name: Publicar la release con el .exe
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/GeneradorReportes.exe
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true

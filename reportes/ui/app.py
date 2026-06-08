@@ -4,17 +4,21 @@ import sys
 import datetime
 import subprocess
 import traceback
+import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 from reportes.config import get_excel_path, set_excel_path, PROJECT_ROOT
+from reportes.core.updater import (
+    check_for_update, download_and_replace, is_frozen)
 from reportes.core import (
     generate_acta_examen,
     generate_analitico,
     load_excel_data,
 )
 from reportes.ui.data_entry import open_data_entry
-from reportes.ui.theme import apply_theme, BG, CARD, BORDER, ACCENT_BAR
+from reportes.ui.theme import (
+    apply_theme, BG, CARD, BORDER, ACCENT_BAR, PRIMARY, PRIMARY_SOFT, TEXT)
 from reportes.ui.viewer import open_reports_viewer
 
 
@@ -46,6 +50,9 @@ class ReportGeneratorApp:
 
         apply_theme()
         self.build_ui()
+
+        # Revisa si hay una versión nueva (en segundo plano, sin molestar).
+        self.root.after(1500, self._check_updates_async)
 
     def _ensure_excel_available(self):
         """Si no se encuentra el Excel de datos, pide elegirlo al usuario."""
@@ -91,6 +98,46 @@ class ReportGeneratorApp:
             "Excel actualizado",
             f"Ahora se usará:\n{get_excel_path()}")
 
+    # ----------------------------------------------------- Actualizaciones
+    def _check_updates_async(self):
+        """Consulta GitHub en un hilo aparte y, si hay versión nueva, avisa."""
+        def worker():
+            try:
+                release = check_for_update()
+            except Exception:
+                release = None
+            if release:
+                self.root.after(0, lambda: self._prompt_update(release))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _prompt_update(self, release):
+        ver = release.get("version", "")
+        if not is_frozen():
+            messagebox.showinfo(
+                "Actualización disponible",
+                f"Hay una versión nueva ({ver}) publicada en GitHub.")
+            return
+
+        if not messagebox.askyesno(
+                "Actualización disponible",
+                f"Hay una versión nueva ({ver}).\n\n"
+                "¿Desea actualizar ahora? El programa se cerrará un momento "
+                "y se volverá a abrir actualizado."):
+            return
+
+        try:
+            if download_and_replace(release["url"]):
+                messagebox.showinfo(
+                    "Actualizando",
+                    "La nueva versión se descargó.\n"
+                    "El programa se cerrará y se abrirá solo en unos segundos.")
+                self.root.destroy()
+                sys.exit(0)
+        except Exception as e:
+            messagebox.showerror(
+                "Error", f"No se pudo actualizar automáticamente:\n{e}")
+
     def _load_data_and_lists(self):
         """Lee el Excel y recalcula las listas únicas para los combos."""
         self.notas, self.datos, self.profesores, self.plan = load_excel_data()
@@ -129,6 +176,9 @@ class ReportGeneratorApp:
             f"{len(self.plan)} materias en plan"
         )
 
+    def _excel_label_text(self):
+        return f"📄 Archivo en uso: {os.path.basename(get_excel_path())}"
+
     def _sync_combos_and_info(self):
         """Refleja los datos recién cargados en los combos y el pie."""
         if hasattr(self, "acta_materia"):
@@ -139,6 +189,9 @@ class ReportGeneratorApp:
 
         if hasattr(self, "info_var"):
             self.info_var.set(self._info_text())
+
+        if hasattr(self, "excel_var"):
+            self.excel_var.set(self._excel_label_text())
 
     # ------------------------------------------------------------------ UI
     def build_ui(self):
@@ -155,20 +208,25 @@ class ReportGeneratorApp:
                   style="Title.TLabel").pack(anchor="w")
         ttk.Label(header_left, text="Estudiantado Santa Mariana de Jesús",
                   style="Subtitle.TLabel").pack(anchor="w", pady=(2, 0))
+        self.excel_var = tk.StringVar(value=self._excel_label_text())
+        ttk.Label(header_left, textvariable=self.excel_var,
+                  style="ExcelInfo.TLabel").pack(anchor="w", pady=(6, 0))
 
-        ttk.Button(header, text="Ver reportes generados",
-                   style="Secondary.TButton", cursor="hand2",
-                   command=lambda: open_reports_viewer(self.root)
-                   ).pack(side="right", anchor="ne", padx=(8, 0))
-        ttk.Button(header, text="Cargar datos",
-                   style="Secondary.TButton", cursor="hand2",
-                   command=lambda: open_data_entry(
-                       self.root, on_saved=self._refresh_data_lists)
-                   ).pack(side="right", anchor="ne")
-        ttk.Button(header, text="Cambiar Excel",
-                   style="Secondary.TButton", cursor="hand2",
-                   command=self._change_excel
-                   ).pack(side="right", anchor="ne")
+        opciones_btn = ttk.Menubutton(header, text="Opciones  ▾",
+                                      style="Menu.TMenubutton", cursor="hand2")
+        menu = tk.Menu(opciones_btn, tearoff=0, bg=CARD, fg=TEXT,
+                       activebackground=PRIMARY_SOFT, activeforeground=PRIMARY,
+                       bd=0, relief="flat", font=("Helvetica", 10))
+        menu.add_command(
+            label="Ingresar datos",
+            command=lambda: open_data_entry(
+                self.root, on_saved=self._refresh_data_lists))
+        menu.add_command(label="Cambiar Excel", command=self._change_excel)
+        menu.add_command(
+            label="Ver reportes generados",
+            command=lambda: open_reports_viewer(self.root))
+        opciones_btn["menu"] = menu
+        opciones_btn.pack(side="right", anchor="ne")
 
         tk.Frame(self.root, height=1, bg=BORDER).pack(
             fill="x", padx=28, pady=(12, 16))
