@@ -34,11 +34,17 @@ _COL_WIDTHS = [Cm(2), Cm(6), Cm(1.5), Cm(2.5), Cm(6)]
 
 
 def _index_notas(notas, alumna_nombre):
-    """Diccionario {materia_normalizada: nota_dict} de la alumna."""
+    """Diccionario {materia_normalizada: nota_dict} de la alumna.
+
+    La comparación normaliza espacios y mayúsculas porque los nombres en el
+    Excel suelen traer espacios al inicio/final que de otro modo impedirían
+    encontrar las notas (el analítico saldría en blanco).
+    """
+    objetivo = alumna_nombre.strip().lower()
     return {
         n["materia"].strip().lower(): n
         for n in notas
-        if n["alumna"] == alumna_nombre
+        if (n["alumna"] or "").strip().lower() == objetivo
     }
 
 
@@ -149,9 +155,11 @@ def generate_analitico(alumna_nombre, notas, datos_alumnas, plan):
         section.left_margin = Cm(1.5)
         section.right_margin = Cm(1.5)
 
+    objetivo = alumna_nombre.strip().lower()
     dato_alumna = next(
         (d for d in datos_alumnas
-         if d["nombre_religioso"] == alumna_nombre or d["alumna"] == alumna_nombre),
+         if (d["nombre_religioso"] or "").strip().lower() == objetivo
+         or (d["alumna"] or "").strip().lower() == objetivo),
         None,
     )
 

@@ -5,8 +5,9 @@ import datetime
 import subprocess
 import traceback
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 
+from reportes.config import get_excel_path, set_excel_path, PROJECT_ROOT
 from reportes.core import (
     generate_acta_examen,
     generate_analitico,
@@ -15,6 +16,10 @@ from reportes.core import (
 from reportes.ui.data_entry import open_data_entry
 from reportes.ui.theme import apply_theme, BG, CARD, BORDER, ACCENT_BAR
 from reportes.ui.viewer import open_reports_viewer
+
+
+class _NoExcelSelected(Exception):
+    """El usuario cerró el diálogo sin elegir un archivo Excel."""
 
 
 class ReportGeneratorApp:
@@ -27,13 +32,64 @@ class ReportGeneratorApp:
         self.root.configure(bg=BG)
 
         try:
+            self._ensure_excel_available()
             self._load_data_and_lists()
+        except _NoExcelSelected:
+            # El usuario cerró el diálogo sin elegir archivo.
+            self.root.destroy()
+            sys.exit(0)
         except Exception as e:
-            messagebox.showerror("Error", f"No se pudo leer esquema.xlsx:\n{e}")
+            messagebox.showerror(
+                "Error",
+                f"No se pudo leer el archivo Excel:\n{e}")
             sys.exit(1)
 
         apply_theme()
         self.build_ui()
+
+    def _ensure_excel_available(self):
+        """Si no se encuentra el Excel de datos, pide elegirlo al usuario."""
+        if os.path.isfile(get_excel_path()):
+            return
+        messagebox.showwarning(
+            "Seleccione el archivo Excel",
+            "No se encontró el archivo de datos.\n\n"
+            "Por favor seleccione el archivo Excel (esquema.xlsx) "
+            "con las notas y alumnas.")
+        if not self._pick_excel():
+            raise _NoExcelSelected()
+
+    def _pick_excel(self):
+        """Abre el diálogo para elegir el Excel y lo recuerda.
+
+        Devuelve True si se eligió un archivo, False si se canceló.
+        """
+        actual = get_excel_path()
+        initial = (os.path.dirname(actual)
+                   if os.path.isfile(actual) else PROJECT_ROOT)
+        ruta = filedialog.askopenfilename(
+            title="Seleccione el archivo Excel de datos",
+            initialdir=initial,
+            filetypes=[("Archivos Excel", "*.xlsx"), ("Todos", "*.*")])
+        if not ruta:
+            return False
+        set_excel_path(ruta)
+        return True
+
+    def _change_excel(self):
+        """Permite cambiar el Excel en uso y recarga los datos."""
+        if not self._pick_excel():
+            return
+        try:
+            self._load_data_and_lists()
+        except Exception as e:
+            messagebox.showerror(
+                "Error", f"No se pudo leer el archivo Excel:\n{e}")
+            return
+        self._sync_combos_and_info()
+        messagebox.showinfo(
+            "Excel actualizado",
+            f"Ahora se usará:\n{get_excel_path()}")
 
     def _load_data_and_lists(self):
         """Lee el Excel y recalcula las listas únicas para los combos."""
@@ -61,9 +117,20 @@ class ReportGeneratorApp:
             self._load_data_and_lists()
         except Exception as e:
             messagebox.showerror("Error",
-                                 f"No se pudo recargar esquema.xlsx:\n{e}")
+                                 f"No se pudo recargar el archivo Excel:\n{e}")
             return
+        self._sync_combos_and_info()
 
+    def _info_text(self):
+        return (
+            f"Excel: {os.path.basename(get_excel_path())}  ·  "
+            f"{len(self.notas)} notas  ·  "
+            f"{len(self.datos)} alumnas  ·  "
+            f"{len(self.plan)} materias en plan"
+        )
+
+    def _sync_combos_and_info(self):
+        """Refleja los datos recién cargados en los combos y el pie."""
         if hasattr(self, "acta_materia"):
             self.acta_materia["values"] = self.materias_unicas
             self.acta_profesor["values"] = (self.profesores_unicos +
@@ -71,11 +138,7 @@ class ReportGeneratorApp:
             self.analitico_alumna["values"] = self.alumnas_unicas
 
         if hasattr(self, "info_var"):
-            self.info_var.set(
-                f"Datos cargados: {len(self.notas)} notas  ·  "
-                f"{len(self.datos)} alumnas  ·  "
-                f"{len(self.plan)} materias en plan"
-            )
+            self.info_var.set(self._info_text())
 
     # ------------------------------------------------------------------ UI
     def build_ui(self):
@@ -101,6 +164,10 @@ class ReportGeneratorApp:
                    style="Secondary.TButton", cursor="hand2",
                    command=lambda: open_data_entry(
                        self.root, on_saved=self._refresh_data_lists)
+                   ).pack(side="right", anchor="ne")
+        ttk.Button(header, text="Cambiar Excel",
+                   style="Secondary.TButton", cursor="hand2",
+                   command=self._change_excel
                    ).pack(side="right", anchor="ne")
 
         tk.Frame(self.root, height=1, bg=BORDER).pack(
@@ -142,11 +209,7 @@ class ReportGeneratorApp:
                                        cursor="hand2")
 
         # Footer
-        self.info_var = tk.StringVar(
-            value=f"Datos cargados: {len(self.notas)} notas  ·  "
-                  f"{len(self.datos)} alumnas  ·  "
-                  f"{len(self.plan)} materias en plan"
-        )
+        self.info_var = tk.StringVar(value=self._info_text())
         info_bar = ttk.Frame(self.root)
         info_bar.pack(side="bottom", fill="x", padx=28, pady=(0, 14))
         tk.Frame(info_bar, height=1, bg=BORDER).pack(fill="x", pady=(0, 8))

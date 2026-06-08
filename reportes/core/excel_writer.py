@@ -14,7 +14,7 @@ import shutil
 
 import openpyxl
 
-from reportes.config import EXCEL_PATH, PROJECT_ROOT
+from reportes.config import get_excel_path, PROJECT_ROOT
 
 
 BACKUPS_DIR = os.path.join(PROJECT_ROOT, "backups")
@@ -31,8 +31,9 @@ class ExcelLockedError(Exception):
 
 
 def _lock_file_path():
-    folder = os.path.dirname(EXCEL_PATH)
-    name = os.path.basename(EXCEL_PATH)
+    excel_path = get_excel_path()
+    folder = os.path.dirname(excel_path)
+    name = os.path.basename(excel_path)
     return os.path.join(folder, f".~lock.{name}#")
 
 
@@ -46,7 +47,7 @@ def backup_excel():
     os.makedirs(BACKUPS_DIR, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     dest = os.path.join(BACKUPS_DIR, f"esquema_{ts}.xlsx")
-    shutil.copy2(EXCEL_PATH, dest)
+    shutil.copy2(get_excel_path(), dest)
     return dest
 
 
@@ -95,7 +96,8 @@ def _append_row(sheet_name, row_values):
         )
     backup_excel()
 
-    wb = openpyxl.load_workbook(EXCEL_PATH)
+    excel_path = get_excel_path()
+    wb = openpyxl.load_workbook(excel_path)
     try:
         ws = wb[sheet_name]
         new_id = None
@@ -109,7 +111,7 @@ def _append_row(sheet_name, row_values):
         if new_id is not None:
             ws.cell(row=new_row, column=id_col, value=new_id)
 
-        wb.save(EXCEL_PATH)
+        wb.save(excel_path)
     finally:
         wb.close()
 

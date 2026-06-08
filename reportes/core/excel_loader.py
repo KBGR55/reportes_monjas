@@ -1,7 +1,7 @@
 """Lectura del archivo esquema.xlsx."""
 import openpyxl
 
-from reportes.config import EXCEL_PATH
+from reportes.config import get_excel_path
 
 
 def load_excel_data():
@@ -10,7 +10,7 @@ def load_excel_data():
     Returns:
         (notas, datos, profesores, plan)
     """
-    wb = openpyxl.load_workbook(EXCEL_PATH, data_only=True)
+    wb = openpyxl.load_workbook(get_excel_path(), data_only=True)
 
     # Notas
     ws = wb["notas"]

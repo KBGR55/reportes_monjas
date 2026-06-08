@@ -6,6 +6,9 @@ esquema.xlsx
 reportes_generados/
 backups/
 
+# Preferencias del usuario (incluye la ruta al Excel elegido)
+config_usuario.json
+
 # ============================================================
 # Artefactos de build / PyInstaller
 # ============================================================
