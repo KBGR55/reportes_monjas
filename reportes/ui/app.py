@@ -52,8 +52,8 @@ class ReportGeneratorApp:
         self.root = root
         self.root.title(
             "Generador de Reportes - Estudiantado Santa Mariana de Jesús")
-        self.root.geometry("760x640")
-        self.root.minsize(720, 600)
+        self.root.geometry("800x780")
+        self.root.minsize(760, 720)
         self.root.configure(bg=BG)
 
         try:
@@ -198,7 +198,7 @@ class ReportGeneratorApp:
         )
 
     def _excel_label_text(self):
-        return f"📄 Archivo en uso: {os.path.basename(get_excel_path())}"
+        return f"📄  Archivo en uso:  {os.path.basename(get_excel_path())}"
 
     def _sync_combos_and_info(self):
         """Refleja los datos recién cargados en los combos y el pie."""
@@ -231,7 +231,7 @@ class ReportGeneratorApp:
                   style="Subtitle.TLabel").pack(anchor="w", pady=(2, 0))
         self.excel_var = tk.StringVar(value=self._excel_label_text())
         ttk.Label(header_left, textvariable=self.excel_var,
-                  style="ExcelInfo.TLabel").pack(anchor="w", pady=(6, 0))
+                  style="Pill.TLabel").pack(anchor="w", pady=(8, 0))
 
         opciones_btn = ttk.Menubutton(header, text="Opciones  ▾",
                                       style="Menu.TMenubutton", cursor="hand2")
@@ -239,12 +239,13 @@ class ReportGeneratorApp:
                        activebackground=PRIMARY_SOFT, activeforeground=PRIMARY,
                        bd=0, relief="flat", font=("Helvetica", 10))
         menu.add_command(
-            label="Ingresar datos",
+            label="  ✏   Ingresar datos",
             command=lambda: open_data_entry(
                 self.root, on_saved=self._refresh_data_lists))
-        menu.add_command(label="Cambiar Excel", command=self._change_excel)
+        menu.add_command(label="  📁   Cambiar Excel",
+                         command=self._change_excel)
         menu.add_command(
-            label="Ver reportes generados",
+            label="  📂   Ver reportes generados",
             command=lambda: open_reports_viewer(self.root))
         opciones_btn["menu"] = menu
         opciones_btn.pack(side="right", anchor="ne")
@@ -265,12 +266,12 @@ class ReportGeneratorApp:
         self.report_type = tk.StringVar(value="acta")
         radio_row = tk.Frame(type_inner, bg=CARD)
         radio_row.pack(anchor="w")
-        ttk.Radiobutton(radio_row, text="Acta de Examen",
+        ttk.Radiobutton(radio_row, text="📋  Acta de Examen",
                         variable=self.report_type, value="acta",
                         style="Type.TRadiobutton",
                         command=self.toggle_panels
                         ).pack(side="left", padx=(0, 36))
-        ttk.Radiobutton(radio_row, text="Analítico de Estudios",
+        ttk.Radiobutton(radio_row, text="🎓  Analítico de Estudios",
                         variable=self.report_type, value="analitico",
                         style="Type.TRadiobutton",
                         command=self.toggle_panels).pack(side="left")
@@ -282,7 +283,7 @@ class ReportGeneratorApp:
         self.status_label = ttk.Label(self.root, textvariable=self.status_var,
                                       style="Status.TLabel")
 
-        self.generate_btn = ttk.Button(self.root, text="Generar Reporte",
+        self.generate_btn = ttk.Button(self.root, text="📄   Generar Reporte",
                                        style="Primary.TButton",
                                        command=self.generate_report,
                                        cursor="hand2")

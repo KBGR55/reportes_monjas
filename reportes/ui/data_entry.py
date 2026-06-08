@@ -39,8 +39,8 @@ def open_data_entry(parent, on_saved=None):
     `on_saved` se ejecuta tras cada guardado exitoso (para refrescar combos).
     """
     win = tk.Toplevel(parent)
-    win.title("Cargar datos al Excel")
-    win.geometry("640x540")
+    win.title("Ingresar datos al Excel")
+    win.geometry("640x560")
     win.minsize(580, 480)
     win.configure(bg=BG)
     win.transient(parent)
@@ -49,7 +49,7 @@ def open_data_entry(parent, on_saved=None):
 
     head = ttk.Frame(win)
     head.pack(fill="x", padx=24, pady=(16, 6))
-    ttk.Label(head, text="Cargar datos al Excel",
+    ttk.Label(head, text="Ingresar datos al Excel",
               style="Title.TLabel").pack(anchor="w")
     ttk.Label(head, text="Los cambios se guardan en esquema.xlsx (con backup)",
               style="Subtitle.TLabel").pack(anchor="w", pady=(2, 0))
@@ -135,7 +135,7 @@ def _handle_save(parent, action):
 def _build_nota_tab(notebook, alumnas, profesores, materias,
                     parent, after_save):
     frame = _make_card_frame(notebook)
-    notebook.add(frame, text="Nueva nota")
+    notebook.add(frame, text="  📝  Nueva nota  ")
 
     inner = tk.Frame(frame, bg=CARD)
     inner.pack(padx=24, pady=20, fill="both", expand=True)
@@ -195,14 +195,14 @@ def _build_nota_tab(notebook, alumnas, profesores, materias,
 
     btns = tk.Frame(frame, bg=CARD)
     btns.pack(fill="x", padx=24, pady=(0, 20))
-    ttk.Button(btns, text="Guardar nota", style="Primary.TButton",
+    ttk.Button(btns, text="💾  Guardar nota", style="Primary.TButton",
                cursor="hand2", command=guardar).pack(side="left")
 
 
 # ---------------------------------------------------------------- Nueva alumna
 def _build_alumna_tab(notebook, parent, after_save):
     frame = _make_card_frame(notebook)
-    notebook.add(frame, text="Nueva alumna")
+    notebook.add(frame, text="  👤  Nueva alumna  ")
 
     inner = tk.Frame(frame, bg=CARD)
     inner.pack(padx=24, pady=20, fill="both", expand=True)
@@ -244,14 +244,14 @@ def _build_alumna_tab(notebook, parent, after_save):
 
     btns = tk.Frame(frame, bg=CARD)
     btns.pack(fill="x", padx=24, pady=(0, 20))
-    ttk.Button(btns, text="Guardar alumna", style="Primary.TButton",
+    ttk.Button(btns, text="💾  Guardar alumna", style="Primary.TButton",
                cursor="hand2", command=guardar).pack(side="left")
 
 
 # -------------------------------------------------------------- Nuevo profesor
 def _build_profesor_tab(notebook, parent, after_save):
     frame = _make_card_frame(notebook)
-    notebook.add(frame, text="Nuevo profesor")
+    notebook.add(frame, text="  📚  Nuevo profesor  ")
 
     inner = tk.Frame(frame, bg=CARD)
     inner.pack(padx=24, pady=20, fill="both", expand=True)
@@ -273,5 +273,5 @@ def _build_profesor_tab(notebook, parent, after_save):
 
     btns = tk.Frame(frame, bg=CARD)
     btns.pack(fill="x", padx=24, pady=(0, 20))
-    ttk.Button(btns, text="Guardar profesor", style="Primary.TButton",
+    ttk.Button(btns, text="💾  Guardar profesor", style="Primary.TButton",
                cursor="hand2", command=guardar).pack(side="left")
