@@ -14,6 +14,7 @@ from reportes.core import (
     load_excel_data,
 )
 from reportes.ui.theme import BG, CARD, BORDER, ACCENT_BAR
+from reportes.ui.widgets import RoundedButton
 
 
 def _parse_fecha(s):
@@ -195,8 +196,8 @@ def _build_nota_tab(notebook, alumnas, profesores, materias,
 
     btns = tk.Frame(frame, bg=CARD)
     btns.pack(fill="x", padx=24, pady=(0, 20))
-    ttk.Button(btns, text="💾  Guardar nota", style="Primary.TButton",
-               cursor="hand2", command=guardar).pack(side="left")
+    RoundedButton(btns, "Guardar nota", command=guardar,
+                  kind="primary", bg=CARD).pack(side="left")
 
 
 # ---------------------------------------------------------------- Nueva alumna
@@ -244,8 +245,8 @@ def _build_alumna_tab(notebook, parent, after_save):
 
     btns = tk.Frame(frame, bg=CARD)
     btns.pack(fill="x", padx=24, pady=(0, 20))
-    ttk.Button(btns, text="💾  Guardar alumna", style="Primary.TButton",
-               cursor="hand2", command=guardar).pack(side="left")
+    RoundedButton(btns, "Guardar alumna", command=guardar,
+                  kind="primary", bg=CARD).pack(side="left")
 
 
 # -------------------------------------------------------------- Nuevo profesor
@@ -273,5 +274,5 @@ def _build_profesor_tab(notebook, parent, after_save):
 
     btns = tk.Frame(frame, bg=CARD)
     btns.pack(fill="x", padx=24, pady=(0, 20))
-    ttk.Button(btns, text="💾  Guardar profesor", style="Primary.TButton",
-               cursor="hand2", command=guardar).pack(side="left")
+    RoundedButton(btns, "Guardar profesor", command=guardar,
+                  kind="primary", bg=CARD).pack(side="left")

@@ -7,7 +7,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from reportes.config import OUTPUT_DIR
-from reportes.ui.theme import BG, CARD, BORDER, MUTED, ACCENT_BAR
+from reportes.ui.theme import (
+    BG, CARD, BORDER, MUTED, ACCENT_BAR, HEADING_BG, FONT)
+from reportes.ui.widgets import RoundedButton
 
 
 def _open_path(path):
@@ -24,19 +26,36 @@ def _open_path(path):
 
 
 def _classify(fname):
-    if fname.startswith("Acta_"):
-        return "Acta de Examen"
-    if fname.startswith("Analitico"):
-        return "Analítico"
+    if fname.startswith("Acta"):
+        return "📋  Acta de Examen"
+    if fname.startswith(("Analitico", "Analítico")):
+        return "🎓  Analítico"
     return "Otro"
+
+
+def _friendly_name(fname):
+    """Convierte el nombre de archivo técnico en un título legible.
+
+    'Acta_Examen_Pastoral de la catequesis_2026_II.docx'
+        -> 'Pastoral de la catequesis · 2026 II'
+    'Analitico_Maria_Imago_Bonitatis_Dei.docx'
+        -> 'Maria Imago Bonitatis Dei'
+    """
+    base = os.path.splitext(fname)[0]
+    for pref in ("Acta_Examen_", "Acta_", "Analitico_", "Analítico_"):
+        if base.startswith(pref):
+            base = base[len(pref):]
+            break
+    base = base.replace("_", " ").strip()
+    return base or fname
 
 
 def open_reports_viewer(parent):
     """Abre la ventana modal con la lista de reportes generados."""
     win = tk.Toplevel(parent)
     win.title("Reportes generados")
-    win.geometry("760x480")
-    win.minsize(700, 420)
+    win.geometry("780x520")
+    win.minsize(720, 460)
     win.configure(bg=BG)
     win.transient(parent)
 
@@ -46,7 +65,8 @@ def open_reports_viewer(parent):
     head.pack(fill="x", padx=24, pady=(16, 6))
     ttk.Label(head, text="Reportes generados",
               style="Title.TLabel").pack(anchor="w")
-    ttk.Label(head, text=OUTPUT_DIR,
+    subtitle_var = tk.StringVar(value="")
+    ttk.Label(head, textvariable=subtitle_var,
               style="Subtitle.TLabel").pack(anchor="w", pady=(2, 0))
 
     tk.Frame(win, height=1, bg=BORDER).pack(fill="x", padx=24, pady=(10, 12))
@@ -64,10 +84,13 @@ def open_reports_viewer(parent):
     tree.heading("tipo", text="Tipo")
     tree.heading("fecha", text="Modificado")
     tree.heading("tamano", text="Tamaño")
-    tree.column("nombre", width=360, anchor="w")
-    tree.column("tipo", width=110, anchor="w")
+    tree.column("nombre", width=330, anchor="w")
+    tree.column("tipo", width=160, anchor="w")
     tree.column("fecha", width=140, anchor="w")
     tree.column("tamano", width=80, anchor="e")
+
+    tree.tag_configure("par", background=CARD)
+    tree.tag_configure("impar", background=HEADING_BG)
 
     sb = ttk.Scrollbar(list_wrap, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=sb.set)
@@ -75,61 +98,64 @@ def open_reports_viewer(parent):
     sb.pack(side="right", fill="y")
 
     empty_var = tk.StringVar(value="")
-    empty_lbl = ttk.Label(card, textvariable=empty_var,
-                          background=CARD, foreground=MUTED,
-                          font=("Helvetica", 10, "italic"))
+    empty_lbl = tk.Label(card, textvariable=empty_var, bg=CARD, fg=MUTED,
+                         font=(FONT, 11, "italic"))
 
     def populate():
         for item in tree.get_children():
             tree.delete(item)
         empty_lbl.pack_forget()
 
-        if not os.path.isdir(OUTPUT_DIR):
-            empty_var.set("Aún no se han generado reportes.")
-            empty_lbl.pack(pady=(0, 14))
-            return
-
-        archivos = [f for f in os.listdir(OUTPUT_DIR)
-                    if os.path.isfile(os.path.join(OUTPUT_DIR, f))]
-        archivos.sort(
-            key=lambda f: os.path.getmtime(os.path.join(OUTPUT_DIR, f)),
-            reverse=True,
-        )
+        archivos = []
+        if os.path.isdir(OUTPUT_DIR):
+            archivos = [f for f in os.listdir(OUTPUT_DIR)
+                        if os.path.isfile(os.path.join(OUTPUT_DIR, f))]
+            archivos.sort(
+                key=lambda f: os.path.getmtime(os.path.join(OUTPUT_DIR, f)),
+                reverse=True,
+            )
 
         if not archivos:
-            empty_var.set("Aún no se han generado reportes.")
+            subtitle_var.set("Aún no has generado reportes")
+            empty_var.set("Aquí aparecerán los reportes que generes.")
             empty_lbl.pack(pady=(0, 14))
             return
 
-        for fname in archivos:
+        plural = "reporte" if len(archivos) == 1 else "reportes"
+        subtitle_var.set(f"{len(archivos)} {plural}  ·  doble clic para abrir")
+
+        for i, fname in enumerate(archivos):
             fpath = os.path.join(OUTPUT_DIR, fname)
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(fpath))
             size_kb = os.path.getsize(fpath) / 1024
-            tree.insert("", "end", values=(
-                fname, _classify(fname),
+            tag = "par" if i % 2 == 0 else "impar"
+            tree.insert("", "end", iid=fname, tags=(tag,), values=(
+                _friendly_name(fname), _classify(fname),
                 mtime.strftime("%d/%m/%Y %H:%M"),
                 f"{size_kb:.0f} KB",
             ))
 
-    def open_selected(_event=None):
+    def _selected_fname():
         sel = tree.selection()
-        if not sel:
-            return
-        fname = tree.item(sel[0], "values")[0]
-        _open_path(os.path.join(OUTPUT_DIR, fname))
+        return sel[0] if sel else None
+
+    def open_selected(_event=None):
+        fname = _selected_fname()
+        if fname:
+            _open_path(os.path.join(OUTPUT_DIR, fname))
 
     def open_folder():
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         _open_path(OUTPUT_DIR)
 
     def delete_selected():
-        sel = tree.selection()
-        if not sel:
+        fname = _selected_fname()
+        if not fname:
             return
-        fname = tree.item(sel[0], "values")[0]
         if not messagebox.askyesno(
                 "Eliminar reporte",
-                f"¿Eliminar definitivamente «{fname}»?", parent=win):
+                f"¿Eliminar definitivamente «{_friendly_name(fname)}»?",
+                parent=win):
             return
         try:
             os.remove(os.path.join(OUTPUT_DIR, fname))
@@ -142,15 +168,15 @@ def open_reports_viewer(parent):
 
     btns = tk.Frame(win, bg=BG)
     btns.pack(fill="x", padx=24, pady=(0, 18))
-    ttk.Button(btns, text="Abrir", style="Primary.TButton",
-               cursor="hand2", command=open_selected).pack(side="left")
-    ttk.Button(btns, text="Abrir carpeta", style="Secondary.TButton",
-               cursor="hand2", command=open_folder).pack(side="left", padx=(10, 0))
-    ttk.Button(btns, text="Refrescar", style="Secondary.TButton",
-               cursor="hand2", command=populate).pack(side="left", padx=(10, 0))
-    ttk.Button(btns, text="Eliminar", style="Secondary.TButton",
-               cursor="hand2", command=delete_selected).pack(side="left", padx=(10, 0))
-    ttk.Button(btns, text="Cerrar", style="Secondary.TButton",
-               cursor="hand2", command=win.destroy).pack(side="right")
+    RoundedButton(btns, "Abrir", command=open_selected, kind="primary",
+                  bg=BG).pack(side="left")
+    RoundedButton(btns, "Abrir carpeta", command=open_folder, kind="secondary",
+                  bg=BG).pack(side="left", padx=(10, 0))
+    RoundedButton(btns, "Refrescar", command=populate, kind="secondary",
+                  bg=BG).pack(side="left", padx=(10, 0))
+    RoundedButton(btns, "Eliminar", command=delete_selected, kind="secondary",
+                  bg=BG).pack(side="left", padx=(10, 0))
+    RoundedButton(btns, "Cerrar", command=win.destroy, kind="secondary",
+                  bg=BG).pack(side="right")
 
     populate()

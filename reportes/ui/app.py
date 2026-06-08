@@ -8,7 +8,8 @@ import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
-from reportes.config import get_excel_path, set_excel_path, PROJECT_ROOT
+from reportes.config import (
+    get_excel_path, set_excel_path, PROJECT_ROOT, asset_path)
 from reportes.core.updater import (
     check_for_update, download_and_replace, is_frozen)
 from reportes.core import (
@@ -19,7 +20,9 @@ from reportes.core import (
 from reportes.core.docx_helpers import format_date
 from reportes.ui.data_entry import open_data_entry
 from reportes.ui.theme import (
-    apply_theme, BG, CARD, BORDER, ACCENT_BAR, PRIMARY, PRIMARY_SOFT, TEXT)
+    apply_theme, BG, CARD, BORDER, ACCENT_BAR, PRIMARY, PRIMARY_SOFT, TEXT,
+    FONT)
+from reportes.ui.widgets import RoundedButton
 from reportes.ui.viewer import open_reports_viewer
 
 
@@ -55,6 +58,7 @@ class ReportGeneratorApp:
         self.root.geometry("800x780")
         self.root.minsize(760, 720)
         self.root.configure(bg=BG)
+        self._set_window_icon()
 
         try:
             self._ensure_excel_available()
@@ -74,6 +78,26 @@ class ReportGeneratorApp:
 
         # Revisa si hay una versión nueva (en segundo plano, sin molestar).
         self.root.after(1500, self._check_updates_async)
+
+    def _set_window_icon(self):
+        """Asigna el logo como ícono de la ventana (y barra de tareas)."""
+        try:
+            self._icon_png = tk.PhotoImage(file=asset_path("logo_64.png"))
+            self.root.iconphoto(True, self._icon_png)
+        except Exception:
+            pass
+        try:
+            if sys.platform == "win32":
+                self.root.iconbitmap(asset_path("logo.ico"))
+        except Exception:
+            pass
+
+    def _load_header_logo(self):
+        """Carga el logo pequeño del encabezado (o None si no está)."""
+        try:
+            return tk.PhotoImage(file=asset_path("logo_48.png"))
+        except Exception:
+            return None
 
     def _ensure_excel_available(self):
         """Si no se encuentra el Excel de datos, pide elegirlo al usuario."""
@@ -223,6 +247,11 @@ class ReportGeneratorApp:
         header = ttk.Frame(self.root)
         header.pack(fill="x", padx=28, pady=(18, 4))
 
+        self._header_logo = self._load_header_logo()
+        if self._header_logo is not None:
+            tk.Label(header, image=self._header_logo, bg=BG).pack(
+                side="left", anchor="n", padx=(0, 14))
+
         header_left = ttk.Frame(header)
         header_left.pack(side="left", anchor="w")
         ttk.Label(header_left, text="Generador de Reportes",
@@ -283,10 +312,10 @@ class ReportGeneratorApp:
         self.status_label = ttk.Label(self.root, textvariable=self.status_var,
                                       style="Status.TLabel")
 
-        self.generate_btn = ttk.Button(self.root, text="📄   Generar Reporte",
-                                       style="Primary.TButton",
-                                       command=self.generate_report,
-                                       cursor="hand2")
+        self.generate_btn = RoundedButton(
+            self.root, "Generar Reporte", command=self.generate_report,
+            kind="primary", bg=BG, radius=20, padx=40, pady=13,
+            font=(FONT, 12, "bold"))
 
         # Footer
         self.info_var = tk.StringVar(value=self._info_text())
