@@ -16,6 +16,7 @@ from reportes.core import (
     generate_analitico,
     load_excel_data,
 )
+from reportes.core.docx_helpers import format_date
 from reportes.ui.data_entry import open_data_entry
 from reportes.ui.theme import (
     apply_theme, BG, CARD, BORDER, ACCENT_BAR, PRIMARY, PRIMARY_SOFT, TEXT)
@@ -24,6 +25,26 @@ from reportes.ui.viewer import open_reports_viewer
 
 class _NoExcelSelected(Exception):
     """El usuario cerró el diálogo sin elegir un archivo Excel."""
+
+
+def _fecha_a_date(valor):
+    """Convierte una fecha (datetime/date/str) a datetime.date, o None.
+
+    Permite comparar la fecha elegida en el formulario con la guardada en el
+    Excel sin importar si viene como texto o como fecha.
+    """
+    if isinstance(valor, datetime.datetime):
+        return valor.date()
+    if isinstance(valor, datetime.date):
+        return valor
+    if isinstance(valor, str):
+        texto = valor.strip()
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%m/%d/%Y"):
+            try:
+                return datetime.datetime.strptime(texto, fmt).date()
+            except ValueError:
+                continue
+    return None
 
 
 class ReportGeneratorApp:
@@ -394,8 +415,28 @@ class ReportGeneratorApp:
             fecha = fecha_str
 
         materia_norm = materia.strip().lower()
-        notas_filtradas = [n for n in self.notas
-                           if n["materia"].strip().lower() == materia_norm]
+        profesor_norm = profesor.strip().lower()
+        fecha_date = _fecha_a_date(fecha)
+
+        def coincide(n):
+            if (n["materia"] or "").strip().lower() != materia_norm:
+                return False
+            if (n["profesor"] or "").strip().lower() != profesor_norm:
+                return False
+            nota_date = _fecha_a_date(n["fecha"])
+            if fecha_date and nota_date:
+                return nota_date == fecha_date
+            # Si alguna fecha no se pudo interpretar, compara como texto.
+            return format_date(n["fecha"]).strip() == format_date(fecha).strip()
+
+        notas_filtradas = [n for n in self.notas if coincide(n)]
+
+        if not notas_filtradas:
+            raise ValueError(
+                f"No hay notas registradas para «{materia}» con el profesor "
+                f"«{profesor}» en la fecha {format_date(fecha)}.\n\n"
+                "Verifique que el profesor y la fecha coincidan exactamente "
+                "con lo ingresado en el Excel.")
 
         return generate_acta_examen(materia, profesor, anio, semestre, fecha,
                                     notas_filtradas, self.datos)

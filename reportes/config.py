@@ -1,7 +1,13 @@
 """Rutas de archivos del proyecto.
 
-`PROJECT_ROOT` se resuelve desde la ubicación de este módulo, dos niveles
-arriba (`reportes/config.py` → `reportes/` → raíz del proyecto).
+`PROJECT_ROOT` es la carpeta base para los archivos del programa
+(configuración, reportes generados y respaldos).
+
+- En desarrollo se resuelve desde la ubicación de este módulo.
+- Como ejecutable (PyInstaller `--onefile`) se usa la carpeta donde está el
+  `.exe`, NO la carpeta temporal de extracción (que Windows borra al cerrar).
+  Si se usara la temporal, la ruta del Excel recordada y los reportes se
+  perderían en cada cierre.
 
 La ruta del Excel de datos es configurable: el usuario puede elegir el
 archivo desde la aplicación y la elección se recuerda en
@@ -10,8 +16,14 @@ se usa `esquema.xlsx` en la carpeta del programa.
 """
 import json
 import os
+import sys
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if getattr(sys, "frozen", False):
+    # Ejecutable empaquetado: carpeta donde vive el .exe (persistente).
+    PROJECT_ROOT = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 DEFAULT_EXCEL_PATH = os.path.join(PROJECT_ROOT, "esquema.xlsx")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, "reportes_generados")
 
