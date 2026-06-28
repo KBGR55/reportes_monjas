@@ -88,7 +88,7 @@ def _fill_data_row(row, mat, notas_alumna):
     for cell in row.cells:
         for paragraph in cell.paragraphs:
             for run in paragraph.runs:
-                run.font.size = Pt(8)
+                run.font.size = Pt(11)
 
 
 def _build_semester_table(doc, titulo, materias, notas_alumna):
@@ -104,7 +104,7 @@ def _build_semester_table(doc, titulo, materias, notas_alumna):
     run.bold = True
     run.font.size = Pt(9)
 
-    _add_header_row(table, 1, _HEADERS, font_size=8)
+    _add_header_row(table, 1, _HEADERS, font_size=11)
 
     for idx, mat in enumerate(materias):
         _fill_data_row(table.rows[idx + 2], mat, notas_alumna)
@@ -124,7 +124,7 @@ def _build_extras_table(doc, plan, notas_alumna):
     table = doc.add_table(rows=len(extras) + 1, cols=5)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
 
-    _add_header_row(table, 0, _HEADERS, font_size=8)
+    _add_header_row(table, 0, _HEADERS, font_size=11)
 
     for idx, mat in enumerate(extras):
         row = table.rows[idx + 1]
@@ -139,7 +139,7 @@ def _build_extras_table(doc, plan, notas_alumna):
         for cell in row.cells:
             for paragraph in cell.paragraphs:
                 for run in paragraph.runs:
-                    run.font.size = Pt(8)
+                    run.font.size = Pt(11)
 
     set_table_borders(table)
 

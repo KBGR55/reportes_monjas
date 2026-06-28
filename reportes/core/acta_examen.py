@@ -11,6 +11,15 @@ from reportes.core.docx_helpers import set_table_borders, format_date
 
 
 _ANIO_ACADEMICO = {"2023": "Primero", "2024": "Segundo", "2025": "Tercero"}
+_ORDINALES = ["Primero", "Segundo", "Tercero"]
+
+
+def _anio_academico(anio):
+    """Devuelve siempre Primero, Segundo o Tercero a partir del año."""
+    try:
+        return _ORDINALES[(int(anio) - 2023) % 3]
+    except (ValueError, TypeError):
+        return _ANIO_ACADEMICO.get(str(anio), str(anio))
 
 
 def generate_acta_examen(materia, profesor, anio, semestre, fecha,
@@ -26,7 +35,7 @@ def generate_acta_examen(materia, profesor, anio, semestre, fecha,
         section.left_margin = Cm(2)
         section.right_margin = Cm(2)
 
-    anio_academico = _ANIO_ACADEMICO.get(str(anio), str(anio))
+    anio_academico = _anio_academico(anio)
 
     # Encabezado
     p = doc.add_paragraph()
@@ -47,11 +56,15 @@ def generate_acta_examen(materia, profesor, anio, semestre, fecha,
     ]
     for label, value in info_fields:
         p = doc.add_paragraph()
+        pf = p.paragraph_format
+        pf.space_before = Pt(0)
+        pf.space_after = Pt(0)
+        pf.line_spacing = 1.0
         run = p.add_run(label + "  ")
         run.bold = True
-        run.font.size = Pt(11)
+        run.font.size = Pt(12)
         run = p.add_run(value)
-        run.font.size = Pt(11)
+        run.font.size = Pt(12)
 
     doc.add_paragraph("")
 
@@ -66,7 +79,7 @@ def generate_acta_examen(materia, profesor, anio, semestre, fecha,
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = p.add_run(h)
         run.bold = True
-        run.font.size = Pt(9)
+        run.font.size = Pt(12)
 
     datos_map = {}
     for d in datos_alumnas:
@@ -96,7 +109,7 @@ def generate_acta_examen(materia, profesor, anio, semestre, fecha,
             for paragraph in cell.paragraphs:
                 for run in paragraph.runs:
                     if run.font.size is None:
-                        run.font.size = Pt(10)
+                        run.font.size = Pt(12)
 
     for row in table.rows:
         row.cells[0].width = Cm(1.5)
